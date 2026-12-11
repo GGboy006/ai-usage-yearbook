@@ -1,0 +1,58 @@
+[
+  {
+    "id": "demo-chatgpt-1",
+    "title": "示例：整理接口文档",
+    "create_time": 1768899600,
+    "mapping": {
+      "n1": {
+        "message": {
+          "author": { "role": "user" },
+          "content": { "parts": ["帮我把这段接口说明整理成表格，字段名以代码为准。"] },
+          "create_time": 1768899600
+        }
+      },
+      "n2": {
+        "message": {
+          "author": { "role": "assistant" },
+          "content": { "parts": ["可以。先确认必填字段和返回类型。"] },
+          "create_time": 1768899660
+        }
+      },
+      "n3": {
+        "message": {
+          "author": { "role": "user" },
+          "content": { "parts": ["必填只有 id 和 name，其他先标可选，不要猜。"] },
+          "create_time": 1768899720
+        }
+      }
+    }
+  },
+  {
+    "id": "demo-chatgpt-2",
+    "title": "示例：解释闭包",
+    "create_time": 1769472000,
+    "mapping": {
+      "n1": {
+        "message": {
+          "author": { "role": "user" },
+          "content": { "parts": ["用白话解释闭包，给一个最小例子。"] },
+          "create_time": 1769472000
+        }
+      },
+      "n2": {
+        "message": {
+          "author": { "role": "assistant" },
+          "content": { "parts": ["闭包就是函数记住了它出生时的变量。"] },
+          "create_time": 1769472060
+        }
+      },
+      "n3": {
+        "message": {
+          "author": { "role": "user" },
+          "content": { "parts": ["再解释一下循环里为什么会共用变量。"] },
+          "create_time": 1769472120
+        }
+      }
+    }
+  }
+]

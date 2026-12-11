@@ -1,0 +1,46 @@
+[
+  {
+    "uuid": "demo-claude-1",
+    "name": "示例：梳理发布流程",
+    "created_at": "2026-04-15T10:00:00Z",
+    "chat_messages": [
+      {
+        "sender": "human",
+        "text": "把发布流程拆成检查项，越具体越好。",
+        "created_at": "2026-04-15T10:00:00Z"
+      },
+      {
+        "sender": "assistant",
+        "text": "可以先分成构建、回归、发布、回滚四组。",
+        "created_at": "2026-04-15T10:01:00Z"
+      },
+      {
+        "sender": "human",
+        "text": "回滚那组再细一点，写清楚谁确认。",
+        "created_at": "2026-04-15T10:02:00Z"
+      }
+    ]
+  },
+  {
+    "uuid": "demo-claude-2",
+    "name": "示例：改写产品说明",
+    "created_at": "2026-05-22T14:30:00Z",
+    "chat_messages": [
+      {
+        "sender": "human",
+        "text": "这段说明太像广告，改成平实的描述。",
+        "created_at": "2026-05-22T14:30:00Z"
+      },
+      {
+        "sender": "assistant",
+        "text": "我会去掉形容词，只保留功能和限制。",
+        "created_at": "2026-05-22T14:31:00Z"
+      },
+      {
+        "sender": "human",
+        "text": "对，限制也要写，不要只讲好处。",
+        "created_at": "2026-05-22T14:32:00Z"
+      }
+    ]
+  }
+]

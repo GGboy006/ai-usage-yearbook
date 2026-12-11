@@ -1,0 +1,29 @@
+{
+  "name": "ai-usage-yearbook",
+  "version": "0.1.0",
+  "description": "分析你与 AI 的历史对话，生成年度使用年鉴报告（单文件 HTML，可打印 A4 PDF）",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "import": "node scripts/import.mjs",
+    "analyze": "node scripts/analyze.mjs",
+    "build": "node scripts/build-report.mjs --template assets/report-template.html",
+    "demo": "node scripts/smoke-test.mjs --out demo-output --keep",
+    "test": "node scripts/smoke-test.mjs",
+    "check": "node --check scripts/import.mjs && node --check scripts/analyze.mjs && node --check scripts/build-report.mjs && node --check scripts/smoke-test.mjs"
+  },
+  "keywords": [
+    "ai",
+    "year-in-review",
+    "chat-history",
+    "report",
+    "html",
+    "privacy",
+    "chatgpt",
+    "claude",
+    "qoder"
+  ]
+}

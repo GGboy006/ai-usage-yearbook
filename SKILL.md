@@ -30,7 +30,7 @@ description: 把用户与 AI 的对话记录分析成一份单页 HTML「AI 使�
 
 按优先级尝试：
 
-1. **Qoder**：用 `list_chat_sessions` + `read_chat_session`。只要用户消息、会话标题、时间；`includeToolOutputs: false`。Qoder 的本地会话文件在 `~/.qoder/projects/<编码路径>/<sessionId>.jsonl`，MCP 不可用时可直接读。
+1. **Qoder**：优先用 `list_chat_sessions` + `read_chat_session`。只要用户消息、会话标题、时间；`includeToolOutputs: false`。MCP 不可用时，本地会话在 `~/.qoder/projects/<编码路径>/`，直接跑 `node <skill-dir>/scripts/import.mjs --tool qoder --in ~/.qoder/projects/<编码路径> --out conversations.jsonl`；它会跳过 `tool_result`、`tool_use` 和元数据记录，只保留用户/助手文本。
 2. **本机其他工具**：按 `references/adapters.md` 探测导出文件或本地库。先读一条样本确认字段，再批量。
 3. **用户导出/粘贴**：放进 `raw/`，用 `scripts/import.mjs` 转成统一格式。
 
@@ -91,7 +91,7 @@ node <skill-dir>/scripts/build-report.mjs \
 - `references/adapters.md` — 各工具导出路径与字段映射
 - `references/analysis-rules.md` — 指标定义、主题词表、纠错词表、幽默与隐私规则
 - `references/quality-gates.md` — 交付前检查表
-- `scripts/import.mjs` — ChatGPT / Claude / 通用 JSON / digest → JSONL
+- `scripts/import.mjs` — ChatGPT / Claude / Qoder / 通用 JSON / digest → JSONL
 - `scripts/analyze.mjs` — 统计与证据索引
 - `scripts/build-report.mjs` — portrait + stats → 单页 HTML
 - `assets/report-template.html` — 报告模板（内联样式，离线可用）

@@ -12,7 +12,19 @@
 ## Qoder Desktop
 
 - 首选 MCP：`list_chat_sessions`（limit, archived）+ `read_chat_session`（sessionId, turnLimit, includeToolOutputs: false）。
-- 本地兜底：`~/.qoder/projects/<编码后的工作区路径>/<sessionId>.jsonl`。一行一条记录，先看前两行确认角色字段，再抽取用户消息。
+- 本地兜底：`~/.qoder/projects/<编码后的工作区路径>/<sessionId>.jsonl`。一行一条记录，`sessionId`、`timestamp` 在顶层，正文在 `message.content`。
+- 本地转换：
+
+  ```bash
+  # 整个项目目录：每个顶层 .jsonl 变成一个会话，subagents/ 不递归
+  node scripts/import.mjs --tool qoder --in ~/.qoder/projects/<项目目录> --out conversations.jsonl
+
+  # 单个会话文件
+  node scripts/import.mjs --tool qoder --in ~/.qoder/projects/<项目目录>/<sessionId>.jsonl --out conversations.jsonl
+  ```
+
+- 只取 `message.role` 为 `user` / `assistant` 且含 `{ "type": "text" }` 的内容；`tool_use`、`tool_result`、带 `toolUseResult` 的记录和 `attachment` 等元数据记录全部跳过。Qoder 会把工具结果也写成 `role: "user"`，不跳过会让用户轮次虚高几十倍。
+- 会话标题由首条用户文本截断生成，并对邮箱、链接、手机号、本机路径和密钥做脱敏；正文不做二次改写。
 - 画像阶段只需要用户消息与标题；工具调用、文件 diff、命令输出一律不进入分析。
 
 ## Cursor

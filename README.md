@@ -57,12 +57,13 @@ npm test
 
 ### 1. 准备对话
 
-支持四类输入：
+支持五类输入：
 
 | 输入 | 命令 | 说明 |
 | --- | --- | --- |
 | ChatGPT 官方导出 | `npm run import -- --tool chatgpt --in path/to/conversations.json --out data/conversations.jsonl` | Settings → Data controls → Export data |
 | Claude 官方导出 | `npm run import -- --tool claude --in path/to/conversations.json --out data/conversations.jsonl` | Settings → Privacy → Export data |
+| Qoder 本地会话 | `npm run import -- --tool qoder --in ~/.qoder/projects/<项目目录> --out data/conversations.jsonl` | Qoder Desktop 本机会话目录；也可传单个 `.jsonl` 文件 |
 | 通用 JSON / JSONL | `npm run import -- --tool generic --in path/to/export.json --out data/conversations.jsonl` | 字段同下文的 `conversations.jsonl` |
 | Markdown digest | `npm run import -- --tool digest --in raw/digest.md --out data/conversations.jsonl` | 没有导出文件时，手动粘贴摘要 |
 
@@ -71,6 +72,8 @@ npm test
 ```bash
 mkdir -p data raw
 ```
+
+`import.mjs`、`analyze.mjs` 和 `build-report.mjs` 都会自动创建 `--out` 的父目录；先建 `data/`、`raw/` 只是让命令更直观。
 
 digest 格式示例：
 
@@ -87,7 +90,7 @@ digest 格式示例：
 
 规则：`###` 开头是新会话，`|` 后面可带日期；`- 用户：`、`- 我：`、`U:` 开头的行算一条用户发言。
 
-Qoder、Cursor、Codex 的本地数据入口写在 [references/adapters.md](references/adapters.md)。这些工具没有内置读取脚本，需要先导出或自行抽取成通用 JSON。
+Qoder 可以直接读取本地会话目录或单个 JSONL 文件，只统计用户和助手的文本消息，工具调用与 `tool_result` 会被跳过；目录模式只读顶层 `.jsonl`，不会递归 `subagents/`。Cursor、Codex 的本地数据入口写在 [references/adapters.md](references/adapters.md)，暂时需要先导出或自行抽取成通用 JSON。
 
 ### 2. 计算统计
 
@@ -179,7 +182,7 @@ node scripts/build-report.mjs \
 ├── CHANGELOG.md
 ├── LICENSE
 ├── scripts/
-│   ├── import.mjs              # ChatGPT / Claude / 通用 JSON / digest → JSONL
+│   ├── import.mjs              # ChatGPT / Claude / Qoder / 通用 JSON / digest → JSONL
 │   ├── analyze.mjs             # 统计与证据索引
 │   ├── build-report.mjs        # stats + portrait → 单页 HTML
 │   └── smoke-test.mjs          # 端到端测试
@@ -196,6 +199,7 @@ node scripts/build-report.mjs \
 │   ├── chatgpt-export.json     # 合成 ChatGPT 导出
 │   ├── claude-export.json      # 合成 Claude 导出
 │   ├── generic-export.json     # 合成通用 JSON
+│   ├── qoder-session.jsonl     # 合成 Qoder 本地会话（含工具调用，用于测试跳过）
 │   ├── portrait.example.json   # 合成画像
 │   └── sample-report.html      # 由上述数据生成的示例报告
 └── docs/
@@ -212,6 +216,7 @@ node scripts/build-report.mjs \
 
 - **全程本地**：脚本不发起网络请求，不调用外部 API，没有第三方依赖。
 - **不要提交真实数据**：`data/`、`raw/`、`conversations.jsonl`、`stats.json`、`portrait.json`、`report.html` 已在 `.gitignore` 中忽略。
+- **Qoder 本地导入**：直接读取本机 JSONL，不复制原始会话文件；标题由首条用户消息生成，并对邮箱、链接、手机号、本机路径和密钥做脱敏，正文仍只保留在本机的 `conversations.jsonl`。
 - **报告只嵌入聚合统计**：`report.html` 不写入会话标题、摘录和输入文件路径；`stats.json` 仍包含这些内容，属于本地中间文件。
 - **脱敏是兜底，不是保证**：`analyze.mjs` 会对摘录做邮箱、链接、手机号、密钥和长串替换，但仍可能漏掉公司名、项目名或业务细节，分享前必须人工复核。
 - **画像阶段同样要脱敏**：把真实项目名抽象成「某后台」「某 App」这类说法，不写代码、表名、接口路径和内部系统名。
@@ -219,10 +224,11 @@ node scripts/build-report.mjs \
 
 ## 已知限制与 Roadmap
 
-- **区间自适应未完成**：当前统计区间由 `--from` / `--to` 或数据首尾日期决定，月度图最多 36 个月；更长的跨年区间会被截断。按季度或按年自动聚合的方案讨论过，但尚未改代码。
+- **月度聚合未自适应**：当前统计区间由 `--from` / `--to` 或数据首尾日期决定，月度图最多 36 个月；更长的区间会按月截断并在 `notes` 里提示。按季度或按年自动聚合的方案讨论过，但尚未实现。
 - **画像不是自动生成**：脚本只负责统计和拼装报告；画像需要 AI 或人工按规则撰写，这样便于控制证据和隐私。
 - **主题分类是关键词粗分**：词表固定在 `scripts/analyze.mjs`，暂不支持外部配置。
-- **本地库适配未内置**：Cursor、Codex、Qoder 的读取方式只在 `references/adapters.md` 里说明，没有自动读取脚本。
+- **本地库适配未内置**：Cursor、Codex 的读取方式只在 `references/adapters.md` 里说明，没有自动读取脚本。
+- **Qoder 本地格式可能随版本变化**：当前适配 `~/.qoder/projects/.../*.jsonl` 的 `message.role` / `message.content[]` 结构；升级后先读一条样本核对字段。
 - **Kimi / 豆包 / WorkBuddy 未自动接入**：建议使用产品自带导出，或按 digest 格式粘贴。
 - **字段结构可能变化**：ChatGPT / Claude 的导出结构随产品版本变化，导入前先读一条样本核对字段。
 - **时区**：活跃时段按运行环境的本地时区统计。

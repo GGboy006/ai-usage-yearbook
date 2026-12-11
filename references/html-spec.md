@@ -1,4 +1,6 @@
-# 报告模板契约
+# 报告模板契约（可选）
+
+本文件描述可选脚本 `assets/report-template.html` 的视觉和章节约定。纯技能方式不必使用这个模板；模型可以按 `SKILL.md` 的章节结构手写 HTML 或 Markdown，只要满足同样的内容、隐私和可读性要求。
 
 模板：`assets/report-template.html`。单文件、内联 CSS/JS、无外部依赖、可打印。
 

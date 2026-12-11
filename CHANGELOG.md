@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 - 2026-12-11
+
+重新定位为“Qoder skill / 方法论优先”，脚本降级为可选实现。
+
+- 重写 `SKILL.md`：不依赖脚本也能完成采集、区间设定、统计维度、少样本处理、报告结构、图表、画像、文案、隐私和质检。
+- 新增 `references/prompts.md`：可复制的清单/统计、画像、逐章写报告、隐私质检和一条龙提示词。
+- README 改为技能安装优先：支持 clone / symlink / copy 到 `~/.qoder/skills/`，装好后直接对 AI 说“帮我做一份 AI 使用总结”。
+- 明确 `conversations.jsonl` / `stats.json` / `report.html` 是可选脚本的中间格式，不是使用前提。
+- 文档中的脚本命令改为相对 `SKILL_DIR` 的调用，避免从任意 cwd 失效；脚本本身未增加功能。
+- `input-format.md`、`adapters.md`、`analysis-rules.md`、`quality-gates.md`、`html-spec.md` 同步标注“可选脚本”和纯文档方式边界。
+
 ## 0.2.0 - 2026-12-11
 
 体验修复与 Qoder 本地适配。

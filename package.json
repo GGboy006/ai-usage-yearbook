@@ -1,6 +1,6 @@
 {
   "name": "ai-usage-yearbook",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "分析你与 AI 的历史对话，生成年度使用年鉴报告（单文件 HTML，可打印 A4 PDF）",
   "type": "module",
   "license": "MIT",

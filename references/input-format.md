@@ -1,4 +1,11 @@
-# 输入与中间格式
+# 输入与中间格式（可选脚本用）
+
+本文件有两类内容：
+
+- **digest 格式**：纯文档方式也能直接用，用户粘贴摘要即可。
+- **`conversations.jsonl` / `portrait.json` / `stats.json`**：可选脚本使用的中间格式。纯技能方式不必生成这些文件，模型可以直接读导出、本地会话或摘要，按 `SKILL.md` 的维度统计并写报告。
+
+> 路径约定：命令里的 `SKILL_DIR` 是技能目录（`SKILL.md` 所在目录），`WORK_DIR` 是你在当前目录选定的工作目录。脚本不是使用前提。
 
 ## 1. `conversations.jsonl`
 
@@ -85,7 +92,7 @@
 
 ## 3. digest（粘贴模式）
 
-用户没有导出文件、只愿意贴摘要时，用这个格式存成 `raw/digest.md`：
+用户没有导出文件、只愿意贴摘要时，用这个格式存成 `raw/digest.md`（或直接贴进对话）：
 
 ```markdown
 ### 给待办页加筛选 | 2026-01-12
@@ -104,13 +111,13 @@
 - `- 用户：` / `- 我：` / `U:` 开头的行是用户发言，一行算一条。
 - 没有日期时，统计里会算作「日期缺失」，覆盖率会标出来。
 
-转换：
+转换（可选脚本）：
 
 ```bash
-node scripts/import.mjs --tool digest --in raw/digest.md --out conversations.jsonl
+node "$SKILL_DIR/scripts/import.mjs" --tool digest --in "$WORK_DIR/raw/digest.md" --out "$WORK_DIR/conversations.jsonl"
 ```
 
-## 4. 中间产物
+## 4. 中间产物（可选）
 
-- `stats.json`：由 `analyze.mjs` 生成，报告里的所有数字只认它。
-- `report.html`：由 `build-report.mjs` 生成，单文件，无外部依赖。
+- `stats.json`：可选脚本 `analyze.mjs` 生成；纯文档方式可用自己的统计表/证据索引替代，不强制 JSON。
+- `report.html`：可选脚本 `build-report.mjs` 生成；纯文档方式可按 `SKILL.md` 的章节结构手写 HTML 或 Markdown。

@@ -2,6 +2,10 @@
 
 先探测，再确认字段，最后批量。任何路径都可能随版本变化，读第一条样本核对后再转换。
 
+本文件描述的是采集事实；下面的转换命令属于**可选脚本**，不是使用前提。纯文档方式可以让模型直接读导出/本地文件或粘贴摘要。
+
+> 路径约定：`SKILL_DIR` 是技能目录（`SKILL.md` 所在目录），`WORK_DIR` 是当前工作目录下选定的输出目录。
+
 ## 优先级
 
 1. 当前会话能直接读的（Qoder MCP、本机文件）
@@ -13,14 +17,14 @@
 
 - 首选 MCP：`list_chat_sessions`（limit, archived）+ `read_chat_session`（sessionId, turnLimit, includeToolOutputs: false）。
 - 本地兜底：`~/.qoder/projects/<编码后的工作区路径>/<sessionId>.jsonl`。一行一条记录，`sessionId`、`timestamp` 在顶层，正文在 `message.content`。
-- 本地转换：
+- 可选脚本转换：
 
   ```bash
   # 整个项目目录：每个顶层 .jsonl 变成一个会话，subagents/ 不递归
-  node scripts/import.mjs --tool qoder --in ~/.qoder/projects/<项目目录> --out conversations.jsonl
+  node "$SKILL_DIR/scripts/import.mjs" --tool qoder --in ~/.qoder/projects/<项目目录> --out "$WORK_DIR/conversations.jsonl"
 
   # 单个会话文件
-  node scripts/import.mjs --tool qoder --in ~/.qoder/projects/<项目目录>/<sessionId>.jsonl --out conversations.jsonl
+  node "$SKILL_DIR/scripts/import.mjs" --tool qoder --in ~/.qoder/projects/<项目目录>/<sessionId>.jsonl --out "$WORK_DIR/conversations.jsonl"
   ```
 
 - 只取 `message.role` 为 `user` / `assistant` 且含 `{ "type": "text" }` 的内容；`tool_use`、`tool_result`、带 `toolUseResult` 的记录和 `attachment` 等元数据记录全部跳过。Qoder 会把工具结果也写成 `role: "user"`，不跳过会让用户轮次虚高几十倍。
@@ -44,13 +48,13 @@
 
 - 官方导出：Settings → Data controls → Export data，邮件里下载 zip，取 `conversations.json`。
 - 结构：数组，每项含 `title`、`create_time`（epoch 秒）、`mapping`（节点树）。遍历 `mapping`，取 `message.author.role` 为 `user` / `assistant`，正文在 `content.parts`。
-- 转换：`node scripts/import.mjs --tool chatgpt --in conversations.json --out conversations.jsonl`
+- 可选转换：`node "$SKILL_DIR/scripts/import.mjs" --tool chatgpt --in conversations.json --out "$WORK_DIR/conversations.jsonl"`
 
 ## Claude
 
 - 官方导出：Settings → Privacy → Export data，取 `conversations.json`。
 - 结构：数组，每项含 `name`、`created_at`、`chat_messages`（`sender` 为 `human` / `assistant`）。
-- 转换：`node scripts/import.mjs --tool claude --in conversations.json --out conversations.jsonl`
+- 可选转换：`node "$SKILL_DIR/scripts/import.mjs" --tool claude --in conversations.json --out "$WORK_DIR/conversations.jsonl"`
 
 ## Kimi / 豆包 / WorkBuddy
 
@@ -63,7 +67,7 @@
 已经是 `conversations.jsonl` 同构的数组或 JSONL：
 
 ```bash
-node scripts/import.mjs --tool generic --in export.json --out conversations.jsonl
+node "$SKILL_DIR/scripts/import.mjs" --tool generic --in export.json --out "$WORK_DIR/conversations.jsonl"
 ```
 
 ## 隐私处理

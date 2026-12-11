@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import path from 'node:path';
 
 const argv = process.argv.slice(2);
 const opt = (name, fallback = '') => {
@@ -17,9 +18,9 @@ if (!statsPath || !portraitPath || !templatePath) {
   process.exit(1);
 }
 
-const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
-const portrait = JSON.parse(fs.readFileSync(portraitPath, 'utf8'));
-let html = fs.readFileSync(templatePath, 'utf8');
+const stats = readJson(statsPath, '--stats');
+const portrait = readJson(portraitPath, '--portrait');
+let html = readText(templatePath, '--template');
 
 const esc = (v) => String(v ?? '')
   .replace(/&/g, '&amp;')
@@ -123,8 +124,34 @@ if (html.includes('<!--__') || html.includes('__YEAR__') || html.includes('__STA
   console.warn('[report] 模板里还有未替换的占位符，检查 template 是否与 html-spec.md 一致。');
 }
 
-fs.writeFileSync(out, html);
+const outPath = path.resolve(out);
+try {
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, html);
+} catch (err) {
+  console.error(`无法写入 ${out}：${err.code || err.message}`);
+  process.exit(1);
+}
 const kb = (Buffer.byteLength(html) / 1024).toFixed(1);
 console.log(`[report] 已生成 ${out}（${kb} KB）`);
 console.log(`[report] 年份 ${year}；区间 ${rangeText}`);
 console.log('[report] 提醒：打开浏览器检查封面、图表和打印分页。');
+
+function readText(file, flag) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    console.error(`无法读取 ${flag} 文件：${file}（${err.code || err.message}）`);
+    process.exit(1);
+  }
+}
+
+function readJson(file, flag) {
+  const raw = readText(file, flag);
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    console.error(`${flag} 不是合法 JSON：${file}（${err.message}）`);
+    process.exit(1);
+  }
+}

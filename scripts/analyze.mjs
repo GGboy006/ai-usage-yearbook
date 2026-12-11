@@ -10,11 +10,33 @@ const opt = (name, fallback = '') => {
 
 const input = opt('--input');
 const out = opt('--out', 'stats.json');
-const fromArg = normDate(opt('--from'));
-const toArg = normDate(opt('--to'));
+const fromRaw = opt('--from');
+const toRaw = opt('--to');
+const fromArg = normDate(fromRaw);
+const toArg = normDate(toRaw);
 
 if (!input) {
   console.error('用法: node analyze.mjs --input conversations.jsonl --out stats.json [--from 2026-01-01 --to 2026-12-11]');
+  process.exit(1);
+}
+if (!fs.existsSync(input)) {
+  console.error(`输入文件不存在：${input}`);
+  process.exit(1);
+}
+if (fs.statSync(input).isDirectory()) {
+  console.error(`--input 需要文件，不能是目录：${input}。Qoder 目录请先用 --tool qoder 导入。`);
+  process.exit(1);
+}
+if (fromRaw && !fromArg) {
+  console.error(`--from 日期无效：${fromRaw}（应为 YYYY-MM-DD）`);
+  process.exit(1);
+}
+if (toRaw && !toArg) {
+  console.error(`--to 日期无效：${toRaw}（应为 YYYY-MM-DD）`);
+  process.exit(1);
+}
+if (fromArg && toArg && fromArg > toArg) {
+  console.error(`--from 不能晚于 --to：${fromArg} > ${toArg}`);
   process.exit(1);
 }
 
@@ -35,7 +57,14 @@ const MARKERS = {
   learning: ['看不懂', '白话', '简短', '重讲', '老师', '通俗', '举个例子', '一句话'],
 };
 
-const raw = fs.readFileSync(input, 'utf8').trim();
+let raw;
+try {
+  raw = fs.readFileSync(input, 'utf8').trim();
+} catch (err) {
+  console.error(`无法读取输入文件：${input}（${err.code || err.message}）`);
+  process.exit(1);
+}
+
 let convs;
 try {
   const parsed = JSON.parse(raw);
@@ -43,13 +72,18 @@ try {
   else if (Array.isArray(parsed.conversations)) convs = parsed.conversations;
   else convs = [parsed];
 } catch {
-  convs = raw.split(/\r?\n/).filter(Boolean).map((line, i) => {
-    try {
-      return JSON.parse(line);
-    } catch {
-      throw new Error(`第 ${i + 1} 行不是合法 JSON`);
-    }
-  });
+  try {
+    convs = raw.split(/\r?\n/).filter(Boolean).map((line, i) => {
+      try {
+        return JSON.parse(line);
+      } catch {
+        throw new Error(`第 ${i + 1} 行不是合法 JSON`);
+      }
+    });
+  } catch (err) {
+    console.error(`解析输入失败：${err.message}`);
+    process.exit(1);
+  }
 }
 
 convs = convs.map((c, i) => {
@@ -67,15 +101,18 @@ convs = convs.map((c, i) => {
   };
 }).filter((c) => c.messages.some((m) => m.role === 'user'));
 
-const dateOf = (c) => parseDate(c.startedAt) || parseDate(firstTs(c)) || parseDate(c.endedAt);
+const startDateOf = (c) => parseDate(c.startedAt) || parseDate(firstTs(c)) || parseDate(c.endedAt);
+const endDateOf = (c) => parseDate(c.endedAt) || parseDate(lastTs(c)) || startDateOf(c);
 let undatedExcluded = 0;
 if (fromArg || toArg) {
   convs = convs.filter((c) => {
-    const d = dateOf(c);
-    if (!d) { undatedExcluded++; return false; }
-    const k = dayKey(d);
-    if (fromArg && k < fromArg) return false;
-    if (toArg && k > toArg) return false;
+    const s = startDateOf(c);
+    const e = endDateOf(c);
+    if (!s && !e) { undatedExcluded++; return false; }
+    const startDayKey = s ? dayKey(s) : null;
+    const endDayKey = e ? dayKey(e) : startDayKey;
+    if (fromArg && endDayKey < fromArg) return false;
+    if (toArg && startDayKey > toArg) return false;
     return true;
   });
 }
@@ -94,13 +131,17 @@ let datedSessions = 0;
 let titledSessions = 0;
 
 for (const c of convs) {
-  const start = dateOf(c);
-  if (start) datedSessions++;
+  const start = startDateOf(c);
+  const end = endDateOf(c);
+  const startDay = start ? dayKey(start) : null;
+  const endDay = end ? dayKey(end) : startDay;
+  if (start || end) datedSessions++;
   if (c.title && c.title !== '未命名会话') titledSessions++;
 
   const src = bySource.get(c.source) || { source: c.source, sessions: 0, userTurns: 0 };
   src.sessions++;
-  if (start) bumpMonth(monthKey(start), 'sessions');
+  const anchor = start || end;
+  if (anchor) bumpMonth(monthKey(anchor), 'sessions');
 
   let u = 0;
   let a = 0;
@@ -130,7 +171,8 @@ for (const c of convs) {
     id: c.id,
     source: c.source,
     title: c.title,
-    date: start ? dayKey(start) : null,
+    date: startDay,
+    endDate: endDay,
     userTurns: u,
     assistantTurns: a,
     topic: classify(allText),
@@ -147,12 +189,13 @@ if (!totalSessions) {
   process.exit(1);
 }
 
-const datedKeys = sessionInfos.map((s) => s.date).filter(Boolean).sort();
-const startKey = fromArg || datedKeys[0] || '';
-const endKey = toArg || datedKeys[datedKeys.length - 1] || '';
+const allDateKeys = sessionInfos.flatMap((s) => [s.date, s.endDate]).filter(Boolean).sort();
+const startKey = fromArg || allDateKeys[0] || '';
+const endKey = toArg || allDateKeys[allDateKeys.length - 1] || '';
+const monthSpan = startKey && endKey ? monthsBetween(startKey, endKey) : 0;
 const range = startKey && endKey
-  ? { start: startKey, end: endKey, days: diffDays(startKey, endKey) + 1 }
-  : { start: null, end: null, days: 0 };
+  ? { start: startKey, end: endKey, days: diffDays(startKey, endKey) + 1, months: monthSpan }
+  : { start: null, end: null, days: 0, months: 0 };
 
 const monthlyOut = [];
 if (range.start && range.end) {
@@ -217,7 +260,13 @@ const notes = [
   '活跃时段按消息本地时间统计；没有时间戳的消息不计入热力图。',
 ];
 if (totalSessions - datedSessions > 0) notes.push(`有 ${totalSessions - datedSessions} 个会话缺少日期，未计入月度与时段图。`);
+if (datedSessions === 0) notes.push('所有会话都缺少日期，报告年份按生成时间显示。');
 if (undatedExcluded > 0) notes.push(`按时间过滤时排除了 ${undatedExcluded} 个无日期会话。`);
+if (fromArg || toArg) notes.push('时间过滤按会话起止日期与筛选区间的交集判断；跨越筛选边界的会话会整体计入。');
+if (sessionInfos.some((s) => s.date && s.endDate && s.date !== s.endDate)) {
+  notes.push('跨越多日的会话按起止日期计算区间；会话数计入开始月份，用户轮次按消息时间计入。');
+}
+if (monthSpan > 36) notes.push(`统计区间共 ${monthSpan} 个月，月度图只展示前 36 个月；总计数字不受影响。`);
 if (totalSessions < 5 || totalUserTurns < 30) notes.push('样本偏少，画像结论应降级为「样本不足」。');
 
 const stats = {
@@ -242,7 +291,14 @@ const stats = {
   notes,
 };
 
-fs.writeFileSync(out, JSON.stringify(stats, null, 2));
+const outPath = path.resolve(out);
+try {
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify(stats, null, 2));
+} catch (err) {
+  console.error(`无法写入 ${out}：${err.message}`);
+  process.exit(1);
+}
 console.log(`[stats] ${totalSessions} 个会话 / ${totalUserTurns} 条用户消息 / ${days.size} 个活跃日`);
 console.log(`[stats] 区间: ${range.start || '未知'} → ${range.end || '未知'}`);
 console.log(`[stats] 来源: ${stats.bySource.map((s) => `${s.source}(${s.sessions})`).join(', ')}`);
@@ -259,6 +315,12 @@ function firstTs(c) {
   const m = c.messages.find((x) => x.ts);
   return m ? m.ts : '';
 }
+function lastTs(c) {
+  for (let i = c.messages.length - 1; i >= 0; i--) {
+    if (c.messages[i].ts) return c.messages[i].ts;
+  }
+  return '';
+}
 function firstUserText(c) {
   const m = c.messages.find((x) => x.role === 'user');
   return m ? m.text : '';
@@ -274,6 +336,11 @@ function diffDays(a, b) {
   const B = new Date(b + 'T00:00:00');
   return Math.round((B - A) / 86400000);
 }
+function monthsBetween(a, b) {
+  const [ay, am] = a.split('-').map(Number);
+  const [by, bm] = b.split('-').map(Number);
+  return (by - ay) * 12 + (bm - am) + 1;
+}
 function bumpMonth(key, field) {
   const v = monthly.get(key) || { sessions: 0, userTurns: 0 };
   v[field]++;
@@ -283,8 +350,14 @@ function p2(n) {
   return String(n).padStart(2, '0');
 }
 function normDate(s) {
-  const m = String(s || '').match(/\d{4}-\d{2}-\d{2}/);
-  return m ? m[0] : '';
+  const m = String(s || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return '';
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const da = Number(m[3]);
+  const d = new Date(y, mo - 1, da);
+  if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return '';
+  return `${y}-${p2(mo)}-${p2(da)}`;
 }
 function countOcc(text, term) {
   return text.split(term).length - 1;
